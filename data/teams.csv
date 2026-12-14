@@ -1,0 +1,7 @@
+teamId,maxIncidents,status,animalCategories,skills,equipment,members
+T01,2,AVAILABLE,Bird,Bird handling;Climbing,Ladder;Net;Animal carrier,Nimal Perera:0771234567;Saman Silva:0712345678
+T02,3,AVAILABLE,Mammal;Bird,Mammal handling;Bird handling,Animal carrier;Rope;Net,Kamal Fernando:0779876543;Ruwan Jayasuriya:0765554443
+T03,2,AVAILABLE,Reptile;Amphibian,Reptile handling;Amphibian handling,Snake hook;Animal carrier,Dilani Wickramasinghe:0751112223
+T04,1,AVAILABLE,Mammal,Mammal handling;Climbing;Water rescue,Ladder;Rope;Life jacket,Ishara Gunawardena:0723334445;Tharindu Bandara:0784445556
+T05,2,UNAVAILABLE,Bird;Mammal;Reptile,Bird handling;Mammal handling;Reptile handling,Animal carrier,Chathura Dias:0706667778
+T06,0,AVAILABLE,Bird,Bird handling,Net,Invalid Team:0700000000

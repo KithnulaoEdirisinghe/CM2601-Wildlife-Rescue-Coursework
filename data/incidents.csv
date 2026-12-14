@@ -1,0 +1,11 @@
+incidentId,animalType,condition,numberOfAnimals,location,locationType,immediateDanger,requiredEquipment,reporterName,reporterContact,status,assignedTeamId,reportedAt
+INC001,Bird,INJURED,1,Galle Road Kollupitiya,ROAD,Yes,Net,Anura Silva,0771111111,COMPLETED,T01,2026-11-20 08:30
+INC002,Mammal,TRAPPED,1,Rooftop Union Place,ROOFTOP,Yes,Ladder,Priya Rajapaksha,0772222222,IN_PROGRESS,T04,2026-11-25 14:10
+INC003,Reptile,DISPLACED,1,Garden Battaramulla,RESIDENTIAL,No,Snake hook,Mohamed Rizwan,0773333333,ASSIGNED,T03,2026-11-26 09:45
+INC004,Bird,ABANDONED,3,Independence Square,PARK,No,Animal carrier,Kasun Perera,0774444444,PENDING_ASSIGNMENT,-,2026-11-27 07:20
+INC005,Mammal,INJURED,2,Baseline Road Borella,ROAD,Yes,Animal carrier,Shalini Fernando,0775555555,PENDING_ASSIGNMENT,-,2026-11-27 18:05
+INC006,Amphibian,DISPLACED,8,Diyawanna Lake path,WATER,No,None,Ravi Kumar,0776666666,PENDING_ASSIGNMENT,-,2026-11-28 06:50
+INC007,Mammal,TRAPPED,1,Canal Dehiwala,WATER,Yes,Rope;Life jacket,Nadeesha Silva,0777777777,PENDING_ASSIGNMENT,-,2026-11-28 10:15
+INC008,Dragon,INJURED,1,Somewhere,OTHER,No,None,Prank Caller,0778888888,PENDING_ASSIGNMENT,-,2026-11-28 11:00
+INC009,Bird,INJURED,1,,ROAD,Yes,None,Unknown Caller,0779999999,PENDING_ASSIGNMENT,-,2026-11-28 11:30
+INC004,Bird,TRAPPED,1,Duplicate Street,OTHER,No,None,Someone Else,0770000000,PENDING_ASSIGNMENT,-,2026-11-28 12:00

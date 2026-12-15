@@ -37,7 +37,7 @@ There are 8 JUnit 5 test classes with 56 tests. They write only to a `testdata/`
 | `reports/rescue_report.txt` | Report of completed and pending incidents (menu option 10) |
 | `logs/audit_log.txt` | Append-only log of every data-changing action |
 
-The sample CSV files contain a few **invalid lines on purpose**: an unknown animal type, a missing location, a duplicate incident ID and an invalid team. They show that bad data is skipped and reported while the rest of the file still loads. Skipped lines are recorded in the audit log and are not written back on the next save.
+The sample CSV files contain a few **invalid lines on purpose**: an unknown animal type, a missing location, a duplicate incident ID and an invalid team. They show that bad data is skipped and reported while the rest of the file still loads. Skipped lines are recorded in the audit log and are not written back on the next save. To get the original sample files back, run `git checkout -- data`.
 
 ## Assumptions
 - Valid animal types are Bird, Mammal, Reptile and Amphibian. Each needs a matching team skill, e.g. "Bird handling".

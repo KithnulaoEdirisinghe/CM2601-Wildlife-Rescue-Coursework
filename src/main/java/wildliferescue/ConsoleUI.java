@@ -372,12 +372,12 @@ public class ConsoleUI {
             printWarning("There is no team with ID " + teamId + ".");
             return;
         }
+        // A team that fails any matching rule cannot be assigned
         String reason = manager.getMismatchReason(team, incident);
         if (reason != null) {
-            printWarning("Team " + team.getTeamId() + " " + reason + ".");
-            if (!readYesNo("Try to assign it anyway? (y/n): ")) {
-                return;
-            }
+            printWarning("Team " + team.getTeamId() + " " + reason + ", so it cannot be assigned.");
+            printInfo("Incident " + incident.getIncidentId() + " stays in Pending Assignment.");
+            return;
         }
         try {
             manager.assignTeam(incident, team, coordinator);

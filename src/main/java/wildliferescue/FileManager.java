@@ -24,6 +24,8 @@ public class FileManager {
             "incidentId,animalType,condition,numberOfAnimals,location,locationType,immediateDanger,"
                     + "requiredEquipment,reporterName,reporterContact,status,assignedTeamId,reportedAt";
 
+    private int skippedLineCount;                                // bad CSV lines skipped while loading
+
     // ---------- Loading ----------
 
     // A missing file throws IOException to the caller. A bad line is caught inside the loop,
@@ -149,10 +151,14 @@ public class FileManager {
         throw new IllegalArgumentException("immediate danger must be Yes or No, not \"" + value + "\"");
     }
 
+    // The details of a bad line go to the audit log, so the console only needs to show how many were skipped
     private void skipLine(String filePath, String line, Exception e) {
-        System.out.println("  Skipping bad line in " + filePath + ": " + line);
-        System.out.println("    Reason: " + e.getMessage());
-        AuditLogger.log("CSV_LINE_SKIPPED", filePath, e.getMessage());
+        skippedLineCount++;
+        AuditLogger.log("CSV_LINE_SKIPPED", filePath, e.getMessage() + " [line: " + line + "]");
+    }
+
+    public int getSkippedLineCount() {
+        return skippedLineCount;
     }
 
     // ---------- Saving ----------

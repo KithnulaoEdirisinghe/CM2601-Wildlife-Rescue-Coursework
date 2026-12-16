@@ -15,7 +15,12 @@ public class ConsoleUI {
     private static final String TEAMS_FILE = "data/teams.csv";
     private static final String INCIDENTS_FILE = "data/incidents.csv";
     private static final String REPORT_FILE = "reports/rescue_report.txt";
-    private static final String LINE = "-".repeat(100);
+
+    // Layout: every screen has a title between '=' lines; '-' lines separate parts of a screen
+    private static final int WIDTH = 64;
+    private static final String DOUBLE_LINE = "=".repeat(WIDTH);
+    private static final String SINGLE_LINE = "-".repeat(WIDTH);
+    private static final String TABLE_LINE = "-".repeat(100);
 
     private Scanner scanner;
     private IncidentManager manager;
@@ -29,19 +34,20 @@ public class ConsoleUI {
     }
 
     public void start() {
-        System.out.println("=====================================================");
-        System.out.println("   URBAN WILDLIFE RESCUE COORDINATION SYSTEM");
-        System.out.println("=====================================================");
+        printBanner("URBAN WILDLIFE RESCUE COORDINATION SYSTEM");
         loadData();
         try {
-            String name = readNonEmpty("Coordinator name: ");
-            String staffId = readNonEmpty("Staff ID: ");
+            printTitle("COORDINATOR SIGN IN");
+            String name = readNonEmpty("Name     : ");
+            String staffId = readNonEmpty("Staff ID : ");
             coordinator = new RescueCoordinator(staffId, name, "Head office");
-            System.out.println("Welcome, " + coordinator.getName() + ".");
+            System.out.println(SINGLE_LINE);
+            printSuccess("Welcome, " + coordinator.getName() + " (" + staffId + ").");
             runMenu();
         } catch (NoSuchElementException e) {
             // the input was closed (e.g. Ctrl+Z / Ctrl+D): save instead of crashing
-            System.out.println("\nInput closed. Saving data before exiting.");
+            System.out.println();
+            printWarning("Input closed. Saving data before exiting.");
             saveAll();
         }
     }
@@ -64,48 +70,103 @@ public class ConsoleUI {
                 case 10: generateReport(); break;
                 case 0:
                     saveAll();
-                    System.out.println("Data saved. Goodbye.");
+                    System.out.println();
+                    printBanner("Data saved. Goodbye.");
                     running = false;
                     break;
                 default:
-                    System.out.println("Unknown option.");
+                    printWarning("Unknown option.");
+            }
+            if (running) {
+                pause();                                   // keeps the result on screen until Enter is pressed
             }
         }
     }
 
     private void printMenu() {
+        printTitle("MAIN MENU");
+        System.out.println("  INCIDENTS");
+        System.out.println("     1. Report a new incident");
+        System.out.println("     2. View all incidents");
+        System.out.println("     3. View incident details");
+        System.out.println("  RESCUE TEAMS");
+        System.out.println("     4. Register a rescue team");
+        System.out.println("     5. View rescue teams");
+        System.out.println("  ASSIGNMENT AND STATUS");
+        System.out.println("     6. Find suitable teams and assign a team");
+        System.out.println("     7. Update incident status");
+        System.out.println("  AUTOMATIC PROCESSING (CONCURRENT)");
+        System.out.println("     8. Auto-assign all pending incidents");
+        System.out.println("     9. Simulate several incoming reports at once");
+        System.out.println("  REPORTS");
+        System.out.println("    10. Generate rescue report");
+        System.out.println(SINGLE_LINE);
+        System.out.println("     0. Save and exit");
+        System.out.println(DOUBLE_LINE);
+    }
+
+    // ---------- Layout helpers ----------
+
+    // A title centred between two '=' lines
+    private void printBanner(String title) {
+        int padding = Math.max(0, (WIDTH - title.length()) / 2);
+        System.out.println(DOUBLE_LINE);
+        System.out.println(" ".repeat(padding) + title);
+        System.out.println(DOUBLE_LINE);
+    }
+
+    // A banner with a blank line above it, used at the start of every screen
+    private void printTitle(String title) {
         System.out.println();
-        System.out.println("===================== MAIN MENU =====================");
-        System.out.println(" 1. Report a new incident");
-        System.out.println(" 2. View all incidents");
-        System.out.println(" 3. View incident details");
-        System.out.println(" 4. Register a rescue team");
-        System.out.println(" 5. View rescue teams");
-        System.out.println(" 6. Find suitable teams and assign a team");
-        System.out.println(" 7. Update incident status");
-        System.out.println(" 8. Auto-assign all pending incidents (concurrent team search)");
-        System.out.println(" 9. Simulate several incoming reports at once (concurrency demo)");
-        System.out.println("10. Generate rescue report");
-        System.out.println(" 0. Save and exit");
+        printBanner(title);
+    }
+
+    private void printSuccess(String message) {
+        System.out.println("  [OK] " + message);
+    }
+
+    private void printWarning(String message) {
+        System.out.println("  [!]  " + message);
+    }
+
+    private void printInfo(String message) {
+        System.out.println("  " + message);
+    }
+
+    // Indents every line of a multi-line block of text, e.g. getDetails()
+    private void printBlock(String text) {
+        System.out.println("  " + text.replace("\n", "\n  "));
+    }
+
+    private void pause() {
+        System.out.println(SINGLE_LINE);
+        readLine("Press Enter to return to the main menu...");
     }
 
     // ---------- File handling ----------
 
     private void loadData() {
+        int teams = 0;
+        int incidents = 0;
         try {
-            int teams = fileManager.loadTeams(TEAMS_FILE, manager);
-            System.out.println("Loaded " + teams + " rescue team(s) from " + TEAMS_FILE);
+            teams = fileManager.loadTeams(TEAMS_FILE, manager);
         } catch (IOException e) {
-            System.out.println("Could not read the teams file (" + e.getMessage() + "). Starting with no teams.");
+            printWarning("Could not read " + TEAMS_FILE + " (" + e.getMessage() + "). Starting with no teams.");
             AuditLogger.log("FILE_ERROR", TEAMS_FILE, e.getMessage());
         }
         try {
-            int incidents = fileManager.loadIncidents(INCIDENTS_FILE, manager);
-            System.out.println("Loaded " + incidents + " incident(s) from " + INCIDENTS_FILE);
+            incidents = fileManager.loadIncidents(INCIDENTS_FILE, manager);
         } catch (IOException e) {
-            System.out.println("Could not read the incidents file (" + e.getMessage() + "). Starting with no incidents.");
+            printWarning("Could not read " + INCIDENTS_FILE + " (" + e.getMessage()
+                    + "). Starting with no incidents.");
             AuditLogger.log("FILE_ERROR", INCIDENTS_FILE, e.getMessage());
         }
+        printInfo("Loaded " + teams + " rescue team(s) and " + incidents + " incident(s).");
+        int skipped = fileManager.getSkippedLineCount();
+        if (skipped > 0) {
+            printWarning(skipped + " invalid record(s) skipped. Details: " + AuditLogger.getLogFile());
+        }
+
         // Concurrency 2: priorities of all loaded incidents are calculated at the same time
         try {
             manager.assessPrioritiesConcurrently(manager.getIncidents());
@@ -119,13 +180,13 @@ public class ConsoleUI {
         try {
             fileManager.saveIncidents(INCIDENTS_FILE, manager.getIncidents());
         } catch (IOException e) {
-            System.out.println("Warning: incidents could not be saved (" + e.getMessage() + ").");
+            printWarning("Incidents could not be saved (" + e.getMessage() + ").");
             AuditLogger.log("FILE_ERROR", INCIDENTS_FILE, e.getMessage());
         }
         try {
             fileManager.saveTeams(TEAMS_FILE, manager.getTeams());
         } catch (IOException e) {
-            System.out.println("Warning: teams could not be saved (" + e.getMessage() + ").");
+            printWarning("Teams could not be saved (" + e.getMessage() + ").");
             AuditLogger.log("FILE_ERROR", TEAMS_FILE, e.getMessage());
         }
     }
@@ -133,7 +194,7 @@ public class ConsoleUI {
     // ---------- 1. Report Incident ----------
 
     private void reportIncident() {
-        System.out.println("\n--- Report a new incident ---");
+        printTitle("REPORT A NEW INCIDENT");
         String reporterName = readNonEmpty("Reporter name: ");
         String reporterContact = readPhone("Reporter contact number (10 digits): ");
         String animalType = readLine("Animal type (Bird / Mammal / Reptile / Amphibian): ");
@@ -144,6 +205,7 @@ public class ConsoleUI {
         boolean danger = readYesNo("Is there immediate danger? (y/n): ");
         List<String> equipment = readList("Special requirements, e.g. Ladder; Animal carrier (blank for none): ");
         Reporter reporter = new Reporter(reporterName, reporterContact);
+        System.out.println(SINGLE_LINE);
 
         // The incident validates itself. If a value is rejected, ask for that value again.
         while (true) {
@@ -151,22 +213,22 @@ public class ConsoleUI {
                 RescueIncident incident = new RescueIncident(animalType, condition, count, location,
                         locationType, danger, equipment, reporter);
                 PriorityLevel level = manager.reportIncident(incident);
-                System.out.println("Incident recorded with ID " + incident.getIncidentId()
-                        + ". Priority: " + level + " (score " + incident.getPriorityScore() + ").");
-                System.out.println("Status: Pending Assignment. Use option 6 to assign a team.");
+                printSuccess("Incident recorded with ID " + incident.getIncidentId() + ".");
+                printInfo("     Priority: " + level + " (score " + incident.getPriorityScore() + ")");
+                printInfo("     Status:   Pending Assignment. Use option 6 to assign a team.");
                 saveAll();
                 return;
             } catch (InvalidAnimalTypeException e) {
-                System.out.println("  " + e.getMessage());
+                printWarning(e.getMessage());
                 animalType = readLine("Animal type (Bird / Mammal / Reptile / Amphibian): ");
             } catch (MissingLocationException e) {
-                System.out.println("  " + e.getMessage());
+                printWarning(e.getMessage());
                 location = readLine("Approximate location: ");
             } catch (DuplicateIncidentException e) {
                 // the ID is already in use: creating the incident again gives it a new ID
-                System.out.println("  " + e.getMessage() + " A new ID will be generated.");
+                printWarning(e.getMessage() + " A new ID will be generated.");
             } catch (InvalidPriorityException e) {
-                System.out.println("  " + e.getMessage() + ". The report was not saved.");
+                printWarning(e.getMessage() + ". The report was not saved.");
                 return;
             }
         }
@@ -175,37 +237,41 @@ public class ConsoleUI {
     // ---------- 2 and 3. View incidents ----------
 
     private void viewAllIncidents() {
+        printTitle("ALL INCIDENTS (HIGHEST PRIORITY FIRST)");
         List<RescueIncident> incidents = manager.getIncidents();
         if (incidents.isEmpty()) {
-            System.out.println("There are no incidents yet.");
+            printInfo("There are no incidents yet.");
             return;
         }
         Collections.sort(incidents);                       // Critical first (Comparable)
         printIncidentTable(incidents);
+        printInfo(incidents.size() + " incident(s) in total.");
     }
 
     private void printIncidentTable(List<RescueIncident> incidents) {
-        System.out.println(LINE);
-        System.out.println(String.format("%-7s %-9s %-26s %-22s %-19s %s", "ID", "Priority", "Animal",
+        printInfo(TABLE_LINE);
+        printInfo(String.format("%-7s %-9s %-26s %-22s %-19s %s", "ID", "Priority", "Animal",
                 "Location", "Status", "Team"));
-        System.out.println(LINE);
+        printInfo(TABLE_LINE);
         for (RescueIncident incident : incidents) {
-            System.out.println(incident);
+            printInfo(incident.toString());
         }
-        System.out.println(LINE);
+        printInfo(TABLE_LINE);
     }
 
     private void viewIncidentDetails() {
+        printTitle("INCIDENT DETAILS");
         RescueIncident incident = readExistingIncident();
         if (incident != null) {
-            System.out.println(incident.getDetails());
+            System.out.println(SINGLE_LINE);
+            printBlock(incident.getDetails());
         }
     }
 
     // ---------- 4 and 5. Teams ----------
 
     private void registerTeam() {
-        System.out.println("\n--- Register a rescue team ---");
+        printTitle("REGISTER A RESCUE TEAM");
         String teamId = readNonEmpty("Team ID (e.g. T07): ");
         int max = readInt("Maximum number of simultaneous incidents: ", 1, 20);
         try {
@@ -224,35 +290,41 @@ public class ConsoleUI {
                 String contact = readPhone("  Member contact number (10 digits): ");
                 team.addMember(new TeamMember(name, contact));
             }
+            System.out.println(SINGLE_LINE);
             manager.addTeam(team);                         // checks for duplicates and missing categories
             AuditLogger.log("TEAM_REGISTERED", team.getTeamId(), team.getAnimalCategories().toString());
-            System.out.println("Team " + team.getTeamId() + " registered.");
+            printSuccess("Team " + team.getTeamId() + " registered.");
             saveAll();
         } catch (InvalidTeamException e) {
-            System.out.println("  " + e.getMessage() + ". The team was not registered.");
+            printWarning(e.getMessage() + ". The team was not registered.");
         }
     }
 
     private void viewTeams() {
+        printTitle("RESCUE TEAMS");
         List<RescueTeam> teams = manager.getTeams();
         if (teams.isEmpty()) {
-            System.out.println("There are no rescue teams yet.");
+            printInfo("There are no rescue teams yet.");
             return;
         }
-        for (RescueTeam team : teams) {
-            System.out.println(team.getDetails());
+        for (int i = 0; i < teams.size(); i++) {
+            if (i > 0) {
+                System.out.println(SINGLE_LINE);
+            }
+            printBlock(teams.get(i).getDetails());
         }
     }
 
     // ---------- 6. Assign Rescue Team ----------
 
     private void assignTeam() {
+        printTitle("ASSIGN A RESCUE TEAM");
         List<RescueIncident> pending = manager.getPendingIncidents();
         if (pending.isEmpty()) {
-            System.out.println("No incidents are waiting for a team.");
+            printInfo("No incidents are waiting for a team.");
             return;
         }
-        System.out.println("\nIncidents awaiting a team (highest priority first):");
+        printInfo("Incidents awaiting a team (highest priority first):");
         printIncidentTable(pending);
         RescueIncident incident = null;
         while (incident == null) {
@@ -261,14 +333,14 @@ public class ConsoleUI {
                 return;
             }
             if (incident.getStatus() != IncidentStatus.PENDING_ASSIGNMENT) {
-                System.out.println("Incident " + incident.getIncidentId() + " is " + incident.getStatus()
+                printWarning("Incident " + incident.getIncidentId() + " is " + incident.getStatus()
                         + ", so it cannot be assigned.");
                 return;
             }
             // Warn if a pending incident with a higher priority score is still waiting
             RescueIncident highest = pending.get(0);
             if (highest.getPriorityScore() > incident.getPriorityScore()) {
-                System.out.println("Warning: " + highest.getIncidentId() + " (" + highest.getPriorityLevel()
+                printWarning(highest.getIncidentId() + " (" + highest.getPriorityLevel()
                         + ", score " + highest.getPriorityScore() + ") has a higher priority than "
                         + incident.getIncidentId() + " (score " + incident.getPriorityScore() + ").");
                 if (readYesNo("Choose another incident instead? (y/n): ")) {
@@ -278,53 +350,57 @@ public class ConsoleUI {
         }
 
         // Search Available Teams (<<include>>)
+        System.out.println(SINGLE_LINE);
         List<RescueTeam> suitable = manager.findSuitableTeams(incident);
         if (suitable.isEmpty()) {
-            System.out.println("No suitable team is available:");
+            printWarning("No suitable team is available:");
             for (String reason : manager.explainNoMatch(incident)) {
-                System.out.println("  - " + reason);
+                printInfo("     - " + reason);
             }
-            System.out.println("Incident " + incident.getIncidentId() + " stays in Pending Assignment.");
+            printInfo("Incident " + incident.getIncidentId() + " stays in Pending Assignment.");
             AuditLogger.log("PENDING_ASSIGNMENT", incident.getIncidentId(), "no suitable team available");
             return;
         }
-        System.out.println("Suitable teams (most suitable first):");
+        printInfo("Suitable teams (most suitable first):");
         for (int i = 0; i < suitable.size(); i++) {
-            System.out.println("  " + (i + 1) + ". " + suitable.get(i));
+            printInfo("  " + (i + 1) + ". " + suitable.get(i));
         }
 
         String teamId = readNonEmpty("Enter the ID of the team to assign: ");
         RescueTeam team = manager.findTeam(teamId);
         if (team == null) {
-            System.out.println("There is no team with ID " + teamId + ".");
+            printWarning("There is no team with ID " + teamId + ".");
             return;
         }
         String reason = manager.getMismatchReason(team, incident);
-        if (reason != null && !readYesNo("Warning: team " + team.getTeamId() + " " + reason
-                + ". Try to assign it anyway? (y/n): ")) {
-            return;
+        if (reason != null) {
+            printWarning("Team " + team.getTeamId() + " " + reason + ".");
+            if (!readYesNo("Try to assign it anyway? (y/n): ")) {
+                return;
+            }
         }
         try {
             manager.assignTeam(incident, team, coordinator);
-            System.out.println("Team " + team.getTeamId() + " assigned to " + incident.getIncidentId() + ".");
+            printSuccess("Team " + team.getTeamId() + " assigned to " + incident.getIncidentId() + ".");
             saveAll();
         } catch (TeamUnavailableException e) {
-            System.out.println("  " + e.getMessage());
+            printWarning(e.getMessage());
         } catch (MissingEquipmentException e) {
-            System.out.println("  " + e.getMessage());
+            printWarning(e.getMessage());
         } catch (InvalidStatusException e) {
-            System.out.println("  " + e.getMessage());
+            printWarning(e.getMessage());
         }
     }
 
     // ---------- 7. Update Incident Status ----------
 
     private void updateStatus() {
+        printTitle("UPDATE INCIDENT STATUS");
         RescueIncident incident = readExistingIncident();
         if (incident == null) {
             return;
         }
-        System.out.println("Current status: " + incident.getStatus());
+        printInfo("Current status: " + incident.getStatus());
         List<IncidentStatus> options = new ArrayList<>();
         for (IncidentStatus status : IncidentStatus.values()) {
             // ASSIGNED is only reached through option 6
@@ -333,34 +409,37 @@ public class ConsoleUI {
             }
         }
         if (options.isEmpty()) {
-            System.out.println("No further status changes are allowed for this incident.");
+            printWarning("No further status changes are allowed for this incident.");
             return;
         }
         for (int i = 0; i < options.size(); i++) {
-            System.out.println("  " + (i + 1) + ". " + options.get(i));
+            printInfo("  " + (i + 1) + ". " + options.get(i));
         }
         int choice = readInt("Choose the new status: ", 1, options.size());
         try {
             manager.updateStatus(incident, options.get(choice - 1));
-            System.out.println("Incident " + incident.getIncidentId() + " is now " + incident.getStatus() + ".");
+            printSuccess("Incident " + incident.getIncidentId() + " is now " + incident.getStatus() + ".");
             saveAll();
         } catch (InvalidStatusException e) {
-            System.out.println("  " + e.getMessage());
+            printWarning(e.getMessage());
         }
     }
 
     // ---------- 8 and 9. Concurrency ----------
 
     private void autoAssignPending() {
+        printTitle("AUTO-ASSIGN PENDING INCIDENTS");
         int pending = manager.getPendingIncidents().size();
         if (pending == 0) {
-            System.out.println("No incidents are waiting for a team.");
+            printInfo("No incidents are waiting for a team.");
             return;
         }
-        System.out.println("Searching for teams for " + pending + " pending incident(s) on separate threads...");
+        printInfo("Searching for teams for " + pending + " pending incident(s) on separate threads...");
+        System.out.println(SINGLE_LINE);
         try {
             int assigned = manager.autoAssignPending(coordinator);
-            System.out.println(assigned + " of " + pending + " incident(s) assigned.");
+            System.out.println(SINGLE_LINE);
+            printSuccess(assigned + " of " + pending + " incident(s) assigned.");
             saveAll();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -368,7 +447,9 @@ public class ConsoleUI {
     }
 
     private void simulateIncomingReports() {
-        System.out.println("Simulating 5 reports arriving at the same moment (one thread each)...");
+        printTitle("SIMULATE INCOMING REPORTS");
+        printInfo("Simulating 5 reports arriving at the same moment (one thread each)...");
+        System.out.println(SINGLE_LINE);
         List<RescueIncident> reports = new ArrayList<>();
         try {
             reports.add(new RescueIncident("Bird", "INJURED", 1, "Galle Road Wellawatte", "ROAD", true,
@@ -382,10 +463,11 @@ public class ConsoleUI {
             reports.add(new RescueIncident("Amphibian", "DISPLACED", 6, "Beira Lake path", "OTHER", false,
                     new ArrayList<>(), new Reporter("Demo caller 5", "0770000005")));
             int accepted = manager.processReportsConcurrently(reports);
-            System.out.println(accepted + " report(s) recorded, each with its own unique ID.");
+            System.out.println(SINGLE_LINE);
+            printSuccess(accepted + " report(s) recorded, each with its own unique ID.");
             saveAll();
         } catch (InvalidAnimalTypeException | InvalidPriorityException | MissingLocationException e) {
-            System.out.println("  " + e.getMessage());
+            printWarning(e.getMessage());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
@@ -394,16 +476,18 @@ public class ConsoleUI {
     // ---------- 10. Generate Rescue Report ----------
 
     private void generateReport() {
+        printTitle("GENERATE RESCUE REPORT");
         try {
             fileManager.writeReport(REPORT_FILE, manager);
             AuditLogger.log("REPORT_GENERATED", REPORT_FILE, manager.getIncidents().size() + " incidents");
-            System.out.println("Report written to " + REPORT_FILE + ":");
-            System.out.println("  Completed: " + manager.getIncidentsByStatus(IncidentStatus.COMPLETED).size()
-                    + " | Pending: " + manager.getPendingIncidents().size()
-                    + " | Assigned: " + manager.getIncidentsByStatus(IncidentStatus.ASSIGNED).size()
-                    + " | In progress: " + manager.getIncidentsByStatus(IncidentStatus.IN_PROGRESS).size());
+            printSuccess("Report written to " + REPORT_FILE);
+            System.out.println(SINGLE_LINE);
+            printInfo(String.format("%-14s %d", "Completed:", manager.getIncidentsByStatus(IncidentStatus.COMPLETED).size()));
+            printInfo(String.format("%-14s %d", "Pending:", manager.getPendingIncidents().size()));
+            printInfo(String.format("%-14s %d", "Assigned:", manager.getIncidentsByStatus(IncidentStatus.ASSIGNED).size()));
+            printInfo(String.format("%-14s %d", "In progress:", manager.getIncidentsByStatus(IncidentStatus.IN_PROGRESS).size()));
         } catch (IOException e) {
-            System.out.println("The report could not be written: " + e.getMessage());
+            printWarning("The report could not be written: " + e.getMessage());
             AuditLogger.log("FILE_ERROR", REPORT_FILE, e.getMessage());
         }
     }
@@ -411,14 +495,14 @@ public class ConsoleUI {
     // ---------- Input helpers (validate and re-prompt) ----------
 
     private String readLine(String prompt) {
-        System.out.print(prompt);
+        System.out.print("  " + prompt);
         return scanner.nextLine().trim();
     }
 
     private String readNonEmpty(String prompt) {
         String text = readLine(prompt);
         while (text.isEmpty()) {
-            System.out.println("  This value cannot be blank.");
+            printWarning("This value cannot be blank.");
             text = readLine(prompt);
         }
         return text;
@@ -432,9 +516,9 @@ public class ConsoleUI {
                 if (value >= min && value <= max) {
                     return value;
                 }
-                System.out.println("  Please enter a number from " + min + " to " + max + ".");
+                printWarning("Please enter a number from " + min + " to " + max + ".");
             } catch (NumberFormatException e) {
-                System.out.println("  \"" + text + "\" is not a whole number. Please try again.");
+                printWarning("\"" + text + "\" is not a whole number. Please try again.");
             }
         }
     }
@@ -447,7 +531,7 @@ public class ConsoleUI {
             } else if (text.equalsIgnoreCase("n") || text.equalsIgnoreCase("no")) {
                 return false;
             }
-            System.out.println("  Please answer y or n.");
+            printWarning("Please answer y or n.");
         }
     }
 
@@ -463,7 +547,7 @@ public class ConsoleUI {
             if (allDigits && text.length() == 10) {
                 return text;
             }
-            System.out.println("  A contact number must be exactly 10 digits, e.g. 0771234567.");
+            printWarning("A contact number must be exactly 10 digits, e.g. 0771234567.");
         }
     }
 
@@ -480,9 +564,9 @@ public class ConsoleUI {
 
     // Shows numbered options (e.g. the values of an enum) and returns the chosen one's name
     private String chooseOption(String title, Object[] options) {
-        System.out.println(title);
+        printInfo(title);
         for (int i = 0; i < options.length; i++) {
-            System.out.println("  " + (i + 1) + ". " + options[i]);
+            printInfo("  " + (i + 1) + ". " + options[i]);
         }
         int choice = readInt("Choose 1-" + options.length + ": ", 1, options.length);
         return options[choice - 1].toString();
@@ -492,7 +576,7 @@ public class ConsoleUI {
         String id = readNonEmpty("Incident ID (e.g. INC001): ");
         RescueIncident incident = manager.findIncident(id);
         if (incident == null) {
-            System.out.println("There is no incident with ID " + id + ".");
+            printWarning("There is no incident with ID " + id + ".");
         }
         return incident;
     }

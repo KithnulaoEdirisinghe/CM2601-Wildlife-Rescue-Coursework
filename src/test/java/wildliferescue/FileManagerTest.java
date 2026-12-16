@@ -93,6 +93,7 @@ class FileManagerTest {
         assertEquals(1, fileManager.loadTeams(TEAMS, manager));
         assertEquals(1, fileManager.loadIncidents(INCIDENTS, manager));
         assertNotNull(manager.findIncident("INC500"));
+        assertEquals(8, fileManager.getSkippedLineCount());         // 3 bad team lines + 5 bad incident lines
     }
 
     @Test
